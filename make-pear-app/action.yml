@@ -6,6 +6,9 @@ inputs:
     description: 'Build script'
     default: make
     required: false
+  node-auth-token:
+    description: 'npm registry token for the build script. Defaults to NODE_AUTH_TOKEN.'
+    required: false
   channel:
     description: 'Channel name'
     required: true
@@ -106,6 +109,7 @@ runs:
         script: ${{ inputs.script }}
         sfw: ${{ inputs.sfw }}
       env:
+        NODE_AUTH_TOKEN: ${{ inputs.node-auth-token || env.NODE_AUTH_TOKEN }}
         CHANNEL: '${{ inputs.channel }}'
         UPGRADE_KEY: "${{ inputs.upgrade_key != '' && inputs.upgrade_key || null }}"
         NODE_ENV: production

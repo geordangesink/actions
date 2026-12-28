@@ -39,7 +39,7 @@ jobs:
 
 ## Inputs
 
-Only `channel` is required. The build runs with `NODE_ENV=production`.
+Only `channel` is required. The build runs with `NODE_ENV=production`. For private npm packages, pass `node-auth-token` or set `NODE_AUTH_TOKEN`.
 
 | Input            | Description                                                                 |
 | ---------------- | --------------------------------------------------------------------------- |

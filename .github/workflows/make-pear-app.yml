@@ -122,19 +122,18 @@ jobs:
           clean-install: true
           registry-url: ${{ inputs.github_packages_scope && 'https://npm.pkg.github.com' || 'https://registry.npmjs.org' }}
           scope: ${{ inputs.github_packages_scope }}
-          node-auth-token: ${{ inputs.github_packages_scope && github.token || '' }}
+          node-auth-token: &package-token ${{ inputs.github_packages_scope && github.token || '' }}
       - uses: holepunchto/actions/setup-bare@v1
       - uses: holepunchto/actions/run-npm-script@v1
         if: inputs.prepare_script != ''
         env:
-          NODE_AUTH_TOKEN: &package-token ${{ inputs.github_packages_scope && github.token || '' }}
+          NODE_AUTH_TOKEN: *package-token
         with:
           script: ${{ inputs.prepare_script }}
       - uses: holepunchto/actions/make-pear-app@v1
-        env:
-          NODE_AUTH_TOKEN: *package-token
-          PEAR_BUILD_CONFIG: ${{ secrets.build_config }}
+        env: ${{ fromJSON(secrets.build_config || '{}') }}
         with:
+          node-auth-token: *package-token
           script: ${{ inputs.script }}
           channel: ${{ inputs.channel }}
           upgrade_key: ${{ inputs.upgrade_key }}

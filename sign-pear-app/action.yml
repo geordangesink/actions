@@ -74,7 +74,7 @@ runs:
   using: composite
   steps:
     - name: Check artifacts and signing target
-      shell: pwsh
+      uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
       env:
         UNSIGNED: ${{ inputs.unsigned_artifact }}
         SIGNED: ${{ inputs.artifact }}
@@ -84,22 +84,33 @@ runs:
         WINDOWS_METHOD: ${{ inputs.windows_signing_method }}
         HAS_CERT: ${{ inputs.certificate_base64 != '' }}
         HAS_INSTALLER: ${{ inputs.installer_certificate_base64 != '' && inputs.installer_identity != '' }}
-      run: |
-        if (!$env:UNSIGNED -or !$env:SIGNED -or $env:UNSIGNED -eq $env:SIGNED) { throw 'Provide distinct unsigned and signed artifact names.' }
-        if ($env:DMG -and ($env:PLATFORM -cne 'darwin' -or $env:FILE_NAME -cnotlike '*.app' -or $env:DMG -in $env:UNSIGNED, $env:SIGNED)) {
-          throw 'A DMG requires a darwin app bundle and a distinct artifact name.'
-        }
-        if ($env:PLATFORM -ceq 'win32') {
-          if ($env:RUNNER_OS -ne 'Windows') { throw 'Use a Windows runner for win32.' }
-          if ($env:WINDOWS_METHOD -eq 'cert_sha1') { return }
-          if ($env:WINDOWS_METHOD -eq 'cert_pfx' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted') { return }
-          throw 'Use cert_sha1 or run cert_pfx on a GitHub-hosted runner.'
-        }
-        if ($env:PLATFORM -cnotin 'darwin', 'mas' -or $env:RUNNER_OS -ne 'macOS' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
-          throw 'Use a GitHub-hosted Mac for darwin and mas.'
-        }
-        if ($env:HAS_CERT -ne 'true') { throw 'Provide an Apple signing certificate.' }
-        if ($env:PLATFORM -ceq 'mas' -and $env:HAS_INSTALLER -ne 'true') { throw 'Provide an installer certificate and identity.' }
+      with:
+        script: |
+          const { UNSIGNED, SIGNED, DMG, FILE_NAME, PLATFORM, RUNNER_OS, RUNNER_ENVIRONMENT } = process.env
+          const hosted = RUNNER_ENVIRONMENT === 'github-hosted'
+          const sameName = (a, b) => a.toLowerCase() === b.toLowerCase()
+
+          if (!UNSIGNED || !SIGNED || sameName(UNSIGNED, SIGNED)) {
+            throw new Error('Provide distinct unsigned and signed artifact names.')
+          }
+          if (DMG && (PLATFORM !== 'darwin' || !FILE_NAME.endsWith('.app') || sameName(DMG, UNSIGNED) || sameName(DMG, SIGNED))) {
+            throw new Error('A DMG requires a darwin app bundle and a distinct artifact name.')
+          }
+
+          if (PLATFORM === 'win32') {
+            if (RUNNER_OS !== 'Windows') throw new Error('Use a Windows runner for win32.')
+            const method = process.env.WINDOWS_METHOD.toLowerCase()
+            if (method === 'cert_sha1' || (method === 'cert_pfx' && hosted)) return
+            throw new Error('Use cert_sha1 or run cert_pfx on a GitHub-hosted runner.')
+          }
+
+          if (!['darwin', 'mas'].includes(PLATFORM) || RUNNER_OS !== 'macOS' || !hosted) {
+            throw new Error('Use a GitHub-hosted Mac for darwin and mas.')
+          }
+          if (process.env.HAS_CERT !== 'true') throw new Error('Provide an Apple signing certificate.')
+          if (PLATFORM === 'mas' && process.env.HAS_INSTALLER !== 'true') {
+            throw new Error('Provide an installer certificate and identity.')
+          }
     - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: ${{ inputs.unsigned_artifact }}
