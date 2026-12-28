@@ -1,6 +1,6 @@
 # Sign Pear App
 
-Call `holepunchto/actions/.github/workflows/make-pear-app.yml@v2` at the job level for one macOS or Windows target per call. For Linux, use `holepunchto/actions/make-pear-app@v2` as a step.
+Call `holepunchto/actions/.github/workflows/make-pear-app.yml@v1` at the job level for one macOS or Windows target per call. For Linux, use `holepunchto/actions/make-pear-app@v1` as a step.
 
 The [workflow](../.github/workflows/make-pear-app.yml) runs two jobs on separate runners.
 
@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   macos:
-    uses: holepunchto/actions/.github/workflows/make-pear-app.yml@v2
+    uses: holepunchto/actions/.github/workflows/make-pear-app.yml@v1
     secrets:
       macos_development_certificate_base64: ${{ secrets.MACOS_DEVELOPMENT_CERTIFICATE_BASE64 }}
       macos_development_password: ${{ secrets.MACOS_DEVELOPMENT_PASSWORD }}
@@ -47,7 +47,7 @@ jobs:
         {"^$|[.]app$": {"com.apple.security.cs.allow-jit": true, "com.apple.security.cs.allow-unsigned-executable-memory": true}}
 
   windows:
-    uses: holepunchto/actions/.github/workflows/make-pear-app.yml@v2
+    uses: holepunchto/actions/.github/workflows/make-pear-app.yml@v1
     secrets:
       windows_cert_sha1: ${{ secrets.WINDOWS_CERT_SHA1 }}
     with:

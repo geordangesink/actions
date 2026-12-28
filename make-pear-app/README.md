@@ -1,13 +1,15 @@
 # Make Pear Apps :pear:
 
-`holepunchto/actions/make-pear-app@v2` runs your app's npm build script and uploads the requested artifacts. It does not import certificates, sign files or notarize builds.
+`holepunchto/actions/make-pear-app@v1` runs your app's npm build script and uploads the requested artifacts. It does not import certificates, sign files or notarize builds.
 
-For signed macOS and Windows releases, call `holepunchto/actions/.github/workflows/make-pear-app.yml@v2` at the job level. It builds and signs on separate runners. See [Sign Pear App](../sign-pear-app/README.md) for examples and credential setup.
+For signed macOS and Windows releases, call `holepunchto/actions/.github/workflows/make-pear-app.yml@v1` at the job level. It builds and signs on separate runners. See [Sign Pear App](../sign-pear-app/README.md) for examples and credential setup.
 
-## Migrating from v1
+## Migrating existing v1 builds
+
+**Breaking change.** The `make-pear-app@v1` step no longer signs artifacts. Existing callers that pass signing inputs can produce unsigned files.
 
 - **Build only** — Remove `signed` and all signing inputs. Configure the app's build script to produce unsigned files. Run it on a GitHub-hosted runner without signing credentials.
-- **Build and sign** — Pass the [signing environment's secrets by name](../sign-pear-app/README.md#signing-credentials) to the reusable workflow. Changing the step's version alone would leave the artifacts unsigned.
+- **Build and sign** — Replace the build job with a call to the reusable workflow and [configure signing credentials](../sign-pear-app/README.md#signing-credentials).
 - **Custom builds** — Use `holepunchto/actions/sign-pear-app@v1` in a separate signing job that downloads the unsigned artifact.
 
 If your default npm script signs during packaging, set `script` to an npm script that builds unsigned artifacts.
@@ -28,7 +30,7 @@ jobs:
         with:
           version: 24
           clean-install: true
-      - uses: holepunchto/actions/make-pear-app@v2
+      - uses: holepunchto/actions/make-pear-app@v1
         with:
           channel: dev
           script: package
