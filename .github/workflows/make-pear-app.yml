@@ -29,6 +29,8 @@ on:
       windows_signing_method: { type: string, default: cert_sha1 }
       zip_executable: { type: string }
     secrets:
+      build_config: { required: false }
+
       macos_development_certificate_base64: { required: false }
       macos_development_password: { required: false }
       macos_codesign_identity: { required: false }
@@ -124,12 +126,14 @@ jobs:
       - uses: holepunchto/actions/setup-bare@v1
       - uses: holepunchto/actions/run-npm-script@v1
         if: inputs.prepare_script != ''
-        env: &package-auth
-          NODE_AUTH_TOKEN: ${{ inputs.github_packages_scope && github.token || '' }}
+        env:
+          NODE_AUTH_TOKEN: &package-token ${{ inputs.github_packages_scope && github.token || '' }}
         with:
           script: ${{ inputs.prepare_script }}
       - uses: holepunchto/actions/make-pear-app@v1
-        env: *package-auth
+        env:
+          NODE_AUTH_TOKEN: *package-token
+          PEAR_BUILD_CONFIG: ${{ secrets.build_config }}
         with:
           script: ${{ inputs.script }}
           channel: ${{ inputs.channel }}

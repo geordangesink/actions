@@ -69,6 +69,8 @@ To reuse a checkout from an earlier job in the same run, pass its `source_artifa
 
 For private npm dependencies on GitHub Packages, set `github_packages_scope: '@holepunchto'` under `with` and grant the calling repository read access to the packages. This gives the install step, `prepare_script` and `script` the build job's read-only GitHub token as `NODE_AUTH_TOKEN`. Omit the scope to use the public npm registry.
 
+For app-specific settings, pass `build_config` under `secrets`. Only the packaging step receives it as `PEAR_BUILD_CONFIG`. The app decides how to parse it. Build scripts can read and embed these values, so keep signing credentials out of this setting.
+
 The app must [support unsigned builds](../make-pear-app/README.md). Supply an exact filename and a unique final artifact name. Downstream jobs should wait for successful signing and use the `artifact-id` and optional `dmg-artifact-id` outputs.
 
 For `Snake.app`, the signed files are `Snake-app.zip` and optionally `Snake.dmg`. If `dmg_artifact` ends in `.dmg`, it also names the disk image, for example `Keet-1.2.3-x64.dmg`.
