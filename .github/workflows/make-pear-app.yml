@@ -130,7 +130,7 @@ jobs:
           NODE_AUTH_TOKEN: *package-token
         with:
           script: ${{ inputs.prepare_script }}
-      - uses: geordangesink/actions/make-pear-app@570f5de8600a79e761afd62f7f2afddf2118c74f
+      - uses: holepunchto/actions/make-pear-app@v1
         env: ${{ fromJSON(secrets.build_config || '{}') }}
         with:
           node-auth-token: *package-token
@@ -158,7 +158,7 @@ jobs:
       artifact-id: ${{ steps.darwin.outputs.artifact-id || steps.mas.outputs.artifact-id }}
       dmg-artifact-id: ${{ steps.darwin.outputs.dmg-artifact-id }}
     steps:
-      - uses: geordangesink/actions/sign-pear-app@570f5de8600a79e761afd62f7f2afddf2118c74f
+      - uses: holepunchto/actions/sign-pear-app@v1
         if: inputs.platform == 'darwin'
         id: darwin
         with:
@@ -179,7 +179,7 @@ jobs:
           apple_id: ${{ inputs.macos_notarization_method == 'apple_id_password' && secrets.macos_apple_id || '' }}
           apple_password: ${{ inputs.macos_notarization_method == 'apple_id_password' && secrets.macos_apple_password || '' }}
           apple_team_id: ${{ inputs.macos_notarization_method == 'apple_id_password' && secrets.macos_apple_team_id || '' }}
-      - uses: geordangesink/actions/sign-pear-app@570f5de8600a79e761afd62f7f2afddf2118c74f
+      - uses: holepunchto/actions/sign-pear-app@v1
         if: inputs.platform == 'mas'
         id: mas
         with:
@@ -221,7 +221,7 @@ jobs:
     outputs:
       artifact-id: ${{ steps.windows.outputs.artifact-id }}
     steps:
-      - uses: geordangesink/actions/sign-pear-app@570f5de8600a79e761afd62f7f2afddf2118c74f
+      - uses: holepunchto/actions/sign-pear-app@v1
         id: windows
         with:
           unsigned_artifact: ${{ needs.build-pear-app.outputs.unsigned }}
