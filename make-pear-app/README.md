@@ -51,7 +51,7 @@ Only `channel` is required. The build runs with `NODE_ENV=production`. For priva
 | `macos_app`      | ZIP filename and artifact name for the app bundle.                          |
 | `macos_platform` | Selects `out/*-darwin-*/*.app` (default) or `out/*-mas-*/*.app` with `mas`. |
 
-For other artifacts, specify the filename under `out/make/` or a subdirectory. With `script: package`, set `windows_zip` to an exact ZIP filename to archive a single `out/*-win32-*/` directory. The artifact name defaults to the filename. Set the corresponding name input to override it.
+For other artifacts, specify the filename under `out/make/` or a subdirectory. With `script: package`, the action reuses the ZIP named by `windows_zip` if present. Otherwise, it creates the ZIP from a single `out/*-win32-*/` directory. The artifact name defaults to the filename. Set the corresponding name input to override it.
 
 | File             | Artifact name                  |
 | ---------------- | ------------------------------ |

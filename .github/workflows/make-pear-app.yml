@@ -124,6 +124,18 @@ jobs:
           scope: ${{ inputs.github_packages_scope }}
           node-auth-token: &package-token ${{ inputs.github_packages_scope && github.token || '' }}
       - uses: holepunchto/actions/setup-bare@v1
+      - name: Check preparation script
+        if: inputs.prepare_script != ''
+        shell: bash
+        env:
+          SCRIPT: ${{ inputs.prepare_script }}
+        run: |
+          node <<'JS'
+          const command = require('./package.json').scripts?.[process.env.SCRIPT]
+          if (typeof command !== 'string' || !command.trim()) {
+            throw new Error(`Missing npm script: ${process.env.SCRIPT}`)
+          }
+          JS
       - uses: holepunchto/actions/run-npm-script@v1
         if: inputs.prepare_script != ''
         env:
