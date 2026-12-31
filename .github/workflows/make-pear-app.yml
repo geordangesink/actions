@@ -6,14 +6,19 @@ on:
       platform: { type: string, required: true }
       arch: { type: string, required: true }
       channel: { type: string, required: true }
-      file: { type: string, required: true }
-      artifact: { type: string, required: true }
+      file: { type: string }
+      artifact: { type: string }
+      linux_appimage: { type: string }
+      linux_snap: { type: string }
+      linux_flatpak: { type: string }
 
       repository: { type: string, default: '${{ github.repository }}' }
       ref: { type: string }
       source_artifact_id: { type: string }
       script: { type: string, default: make }
       prepare_script: { type: string }
+      sfw: { type: boolean, default: true }
+      free_disk_space: { type: boolean, default: false }
       allow_git: { type: string, default: none }
       github_packages_scope: { type: string }
       upgrade_key: { type: string }
@@ -64,6 +69,8 @@ jobs:
   build-pear-app:
     runs-on: >-
       ${{ case(
+        inputs.platform == 'linux' && inputs.arch == 'arm64', 'ubuntu-24.04-arm',
+        inputs.platform == 'linux', 'ubuntu-latest',
         inputs.platform == 'win32' && inputs.arch == 'arm64', 'windows-11-arm',
         inputs.platform == 'win32', 'windows-2025',
         inputs.arch == 'x64', 'macos-26-intel',
@@ -72,7 +79,7 @@ jobs:
     outputs:
       unsigned: ${{ steps.plan.outputs.unsigned }}
     steps:
-      - name: Select unsigned artifact
+      - name: Select build artifacts
         id: plan
         shell: bash
         env:
@@ -81,15 +88,28 @@ jobs:
           FILE: ${{ inputs.file }}
           ARTIFACT: ${{ inputs.artifact }}
           DMG: ${{ inputs.dmg_artifact }}
+          APPIMAGE: ${{ inputs.linux_appimage }}
+          SNAP: ${{ inputs.linux_snap }}
+          FLATPAK: ${{ inputs.linux_flatpak }}
         run: |
           invalid_input() { echo "::error::$1" >&2; exit 1; }
+          check_file() { [[ "$1" =~ ^[a-zA-Z0-9][a-zA-Z0-9._\ -]*$ ]] || invalid_input 'Expected a filename'; }
           [[ "$RUNNER_ENVIRONMENT" == github-hosted ]] || invalid_input 'Builds require GitHub-hosted runners'
-          [[ "$PLATFORM" =~ ^(darwin|mas|win32)$ ]] || invalid_input 'Expected darwin, mas or win32'
+          [[ "$PLATFORM" =~ ^(linux|darwin|mas|win32)$ ]] || invalid_input 'Expected linux, darwin, mas or win32'
           [[ "$ARCH" == arm64 || "$ARCH" == x64 ]] || invalid_input 'Expected arm64 or x64'
-          [[ "$ARTIFACT" != unsigned-* && "$ARTIFACT" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] || invalid_input 'Invalid artifact name'
-          [[ "$FILE" =~ ^[a-zA-Z0-9][a-zA-Z0-9._\ -]*$ ]] || invalid_input 'Expected a filename'
           [[ -z "$DMG" || ( "$PLATFORM" == darwin && "$DMG" != unsigned-* ) ]] || invalid_input 'Invalid DMG request'
 
+          if [[ "$PLATFORM" == linux ]]; then
+            [[ -z "$FILE$ARTIFACT" && -n "$APPIMAGE$SNAP$FLATPAK" ]] || invalid_input 'Use linux_appimage, linux_snap or linux_flatpak for Linux'
+            for file in "$APPIMAGE" "$SNAP" "$FLATPAK"; do
+              [[ -z "$file" ]] || check_file "$file"
+            done
+            exit 0
+          fi
+
+          [[ -z "$APPIMAGE$SNAP$FLATPAK" ]] || invalid_input 'Linux packages require platform linux'
+          [[ "$ARTIFACT" != unsigned-* && "$ARTIFACT" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] || invalid_input 'Invalid artifact name'
+          check_file "$FILE"
           unsigned="unsigned-$ARTIFACT-$GITHUB_RUN_ATTEMPT"
           case "$PLATFORM:$FILE" in
             darwin:*.app|mas:*.app) unsigned+=.zip; echo "macos_app=$unsigned" ;;
@@ -99,6 +119,11 @@ jobs:
             *) invalid_input 'Unsupported file for this platform' ;;
           esac >> "$GITHUB_OUTPUT"
           echo "unsigned=$unsigned" >> "$GITHUB_OUTPUT"
+      - name: Free disk space for Linux packaging
+        if: runner.os == 'Linux' && inputs.free_disk_space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo apt-get clean
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: inputs.source_artifact_id == ''
         with:
@@ -117,13 +142,14 @@ jobs:
         run: tar -xf - < "$RUNNER_TEMP/pear-source/source.tar"
       - uses: holepunchto/actions/node-base-extended@v1
         with:
-          version: 24
+          version: ${{ inputs.platform == 'linux' && 'lts/*' || '24' }}
           allow-git: ${{ inputs.allow_git }}
           clean-install: true
           registry-url: ${{ inputs.github_packages_scope && 'https://npm.pkg.github.com' || 'https://registry.npmjs.org' }}
           scope: ${{ inputs.github_packages_scope }}
           node-auth-token: &package-token ${{ inputs.github_packages_scope && github.token || '' }}
       - uses: holepunchto/actions/setup-bare@v1
+        if: inputs.platform != 'linux'
       - name: Check preparation script
         if: inputs.prepare_script != ''
         shell: bash
@@ -147,9 +173,13 @@ jobs:
         with:
           node-auth-token: *package-token
           script: ${{ inputs.script }}
+          sfw: ${{ inputs.sfw }}
           channel: ${{ inputs.channel }}
           upgrade_key: ${{ inputs.upgrade_key }}
           host: ${{ inputs.host }}
+          linux_appimage: ${{ inputs.linux_appimage }}
+          linux_snap: ${{ inputs.linux_snap }}
+          linux_flatpak: ${{ inputs.linux_flatpak }}
           macos_platform: ${{ inputs.platform }}
           macos_app: ${{ steps.plan.outputs.macos_app }}
           windows_msix: ${{ steps.plan.outputs.windows_msix }}

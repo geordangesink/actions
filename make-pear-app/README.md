@@ -2,7 +2,7 @@
 
 `holepunchto/actions/make-pear-app@v1` runs your app's npm build script and uploads the requested artifacts. It does not import certificates, sign files or notarize builds.
 
-For signed macOS and Windows releases, call `holepunchto/actions/.github/workflows/make-pear-app.yml@v1` at the job level. It builds and signs on separate runners. See [Sign Pear App](../sign-pear-app/README.md) for examples and credential setup.
+Call `holepunchto/actions/.github/workflows/make-pear-app.yml@v1` at the job level to build Linux, macOS or Windows releases. It uploads Linux packages directly and signs macOS and Windows builds on separate runners. See [Sign Pear App](../sign-pear-app/README.md) for examples and credential setup.
 
 ## Migrating existing v1 builds
 

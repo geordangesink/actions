@@ -1,12 +1,12 @@
 # Sign Pear App
 
-Call `holepunchto/actions/.github/workflows/make-pear-app.yml@v1` at the job level for one macOS or Windows target per call. For Linux, use `holepunchto/actions/make-pear-app@v1` as a step.
+Call `holepunchto/actions/.github/workflows/make-pear-app.yml@v1` at the job level for one platform and architecture per call.
 
-The [workflow](../.github/workflows/make-pear-app.yml) runs two jobs on separate runners.
+The [workflow](../.github/workflows/make-pear-app.yml) uploads Linux packages directly. macOS and Windows builds use a separate signing runner.
 
 | Job                            | What runs                                                                                                                  | Access                                                                                              |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `build-pear-app`               | The app's npm scripts on a GitHub-hosted runner. Uploads one `unsigned-*` artifact.                                        | Read-only repository token, no signing credentials.                                                 |
+| `build-pear-app`               | Runs the app's npm scripts and uploads Linux packages or one `unsigned-*` artifact for signing.                            | Read-only repository token, no signing credentials.                                                 |
 | `sign-macos` or `sign-windows` | [`holepunchto/actions/sign-pear-app@v1`](action.yml) runs the [macOS](macos/sign.js) or [Windows](windows/sign.js) signer. | The caller's signing environment and `actions: write` to delete the unsigned artifact after upload. |
 
 The signing job never checks out the app. Approve only trusted source revisions because the build still determines what gets signed.
@@ -22,6 +22,16 @@ permissions:
   actions: write
 
 jobs:
+  linux:
+    uses: holepunchto/actions/.github/workflows/make-pear-app.yml@v1
+    with:
+      channel: production
+      platform: linux
+      arch: x64
+      linux_appimage: MyApp-x64.AppImage
+      linux_snap: myapp_amd64.snap
+      linux_flatpak: myapp_x64_flatpak.tar.gz
+
   macos:
     uses: holepunchto/actions/.github/workflows/make-pear-app.yml@v1
     secrets:
@@ -63,7 +73,9 @@ jobs:
       artifact: snake-win32-x64-msix
 ```
 
-Omit `repository` and `ref` to build the calling commit. For a public source repository, prefer a reviewed commit SHA. Choose `x64` or `arm64`. The workflow uses Node 24, npm ci, Socket Firewall and Bare. Use `prepare_script` for an extra npm step before `script` (default `make`). The build also accepts `host` and `upgrade_key`.
+Omit `repository` and `ref` to build the calling commit. For a public source repository, prefer a reviewed commit SHA. Choose `x64` or `arm64`. The workflow uses Node LTS on Linux and Node 24 with Bare on macOS and Windows. Use `prepare_script` for an extra npm step before `script` (default `make`). The build also accepts `host` and `upgrade_key`.
+
+For Linux, specify one or more filenames under `out/make/` using `linux_appimage`, `linux_snap` and `linux_flatpak`. Each file becomes an artifact with the same name. Setting `linux_snap` installs Snapcraft. If needed, `free_disk_space: true` removes preinstalled toolchains on the Linux runner. Use `sfw: false` only if packaging is incompatible with Socket Firewall. The dependency install and preparation step still use it.
 
 To reuse a checkout from an earlier job in the same run, pass its `source_artifact_id` instead of `repository` and `ref`. The artifact must contain a `source.tar` with the app at its root. Only the build runner extracts it.
 
@@ -71,7 +83,7 @@ For private npm dependencies on GitHub Packages, set `github_packages_scope: '@h
 
 For app-specific settings, pass `build_config` under `secrets` as a JSON object of environment variable names and string values. Only the packaging step receives these variables. Build scripts can read and embed them, so keep signing credentials out of this setting.
 
-The app must [support unsigned builds](../make-pear-app/README.md). Supply an exact filename and a unique final artifact name. Downstream jobs should wait for successful signing and use the `artifact-id` and optional `dmg-artifact-id` outputs.
+For macOS and Windows, the app must [support unsigned builds](../make-pear-app/README.md). Supply an exact `file` and a unique final `artifact` name. Downstream jobs should wait for successful signing and use the `artifact-id` and optional `dmg-artifact-id` outputs.
 
 For `Snake.app`, the signed files are `Snake-app.zip` and optionally `Snake.dmg`. If `dmg_artifact` ends in `.dmg`, it also names the disk image, for example `Keet-1.2.3-x64.dmg`.
 
